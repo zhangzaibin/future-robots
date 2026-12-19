@@ -2198,6 +2198,50 @@ _CONFIGS = [
         num_workers=1,
         fsdp_devices=2,
     ),
+    # four_arms_mavla (pi0, standard Pi0Config, 4 arms x 8 DoF = 32, in-domain Clean setting)
+    TrainConfig(
+        name="pi0_four_arms_mavla",
+        model=pi0_config.Pi0Config(
+            action_dim=32,
+            action_horizon=50,
+            max_token_len=220,
+        ),
+        data=SimpleDataConfig(
+            repo_id=_paths.dataset_path("four_arms_combined"),
+            assets=AssetsConfig(
+                assets_dir=_paths.dataset_path(""),
+                asset_id="four_arms_combined",
+            ),
+            data_transforms=DroidMultiAgentTransformFactory(
+                num_agents=4,
+                use_atom_version=True,
+                shuffle_prob=0.0,
+                image_mask_prob=0.0,
+                use_delta_joint_actions=False,
+                model_type_override=_model.ModelType.PI0,
+                joints_per_agent=7,
+                action_dim_per_agent=8,
+            ),
+            model_transforms=ModelTransformFactory(),
+            base_config=DataConfig(
+                prompt_from_task=True,
+            ),
+        ),
+        weight_loader=weight_loaders.CheckpointWeightLoader(_paths.pretrained_params("pi0")),
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=300,
+            peak_lr=3e-5,
+            decay_steps=10000,
+            decay_lr=1e-6,
+        ),
+        num_train_steps=15000,
+        batch_size=32,
+        log_interval=50,
+        save_interval=5000,
+        keep_period=20000,
+        num_workers=1,
+        fsdp_devices=2,
+    ),
     TrainConfig(
         name="pi05_two_arms_multi_task",
         model=pi0_config.Pi0Config(
